@@ -5,6 +5,7 @@ import { ThemeProvider } from './contexts/ThemeContext'
 import { RainProvider } from './contexts/RainContext'
 import HomePage from './pages/HomePage'
 import NotePage from './pages/NotePage'
+import KitchenPage from './pages/KitchenPage'
 import MusicPlayer from './components/MusicPlayer/MusicPlayer'
 
 class ErrorCatcher extends Component<{ children: ReactNode }, { err: Error | null }> {
@@ -43,6 +44,7 @@ function App() {
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/notes/:category" element={<NotePage />} />
+              <Route path="/kitchen" element={<KitchenPage />} />
             </Routes>
             <MusicPlayer />
           </AuthProvider>

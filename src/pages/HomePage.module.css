@@ -23,6 +23,30 @@
   letter-spacing: 4px;
 }
 
+.heroRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.mistiaLink {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.mistiaImg {
+  height: 64px;
+  width: auto;
+}
+
+@media (max-width: 768px) {
+  .mistiaImg {
+    height: 48px;
+  }
+}
+
 .noticeBackdrop {
   position: fixed;
   inset: 0;

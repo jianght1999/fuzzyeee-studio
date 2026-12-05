@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
+import { Link } from 'react-router-dom';
 import PixelNavbar from '../components/PixelNavbar/PixelNavbar';
 import CategoryGrid from '../components/CategoryGrid/CategoryGrid';
 import PixelFooter from '../components/PixelFooter/PixelFooter';
@@ -19,7 +20,12 @@ export default function HomePage() {
       <PixelNavbar />
       <main className={styles.main}>
         <div className={styles.hero}>
-          <h1 className={styles.title}>FUZZYEEE STUDIO</h1>
+          <div className={styles.heroRow}>
+            <h1 className={styles.title}>FUZZYEEE STUDIO</h1>
+            <Link to="/kitchen" className={styles.mistiaLink} title="kitchen">
+              <img src="/images/mistia.jpg" alt="mistia" className={styles.mistiaImg} />
+            </Link>
+          </div>
         </div>
         <CategoryGrid onNoticeToggle={handleNoticeToggle} />
         <div className={styles.badges}>
