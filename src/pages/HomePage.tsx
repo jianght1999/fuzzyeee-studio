@@ -23,7 +23,7 @@ export default function HomePage() {
           <div className={styles.heroRow}>
             <h1 className={styles.title}>FUZZYEEE STUDIO</h1>
             <Link to="/kitchen" className={styles.mistiaLink} title="kitchen">
-              <img src="/images/mistia.jpg" alt="mistia" className={styles.mistiaImg} />
+              <img src="/images/mistia1.jpg" alt="mistia" className={styles.mistiaImg} />
             </Link>
           </div>
         </div>
