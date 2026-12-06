@@ -23,7 +23,10 @@ interface Recipe {
 
 // 匹配：用户选中食材 S，菜谱需求食材 R，S ⊆ R 才匹配（菜谱可有额外食材）
 function matchRecipes(selectedIds: number[], recipes: Recipe[]): Recipe[] {
-  return recipes.filter((r) => selectedIds.every((id) => r.ingredientIds.includes(id)));
+  return recipes.filter((r) => {
+    const ids = Array.isArray(r.ingredientIds) ? r.ingredientIds : [];
+    return selectedIds.every((id) => ids.includes(id));
+  });
 }
 
 export default function KitchenPage() {
@@ -34,17 +37,25 @@ export default function KitchenPage() {
   const [mode, setMode] = useState<'browse' | 'admin'>('browse');
   const [loading, setLoading] = useState(true);
 
+  const load = async () => {
+    try {
+      const [ings, recs] = await Promise.all([
+        fetch('/api/ingredients').then((r) => (r.ok ? r.json() : Promise.reject())),
+        fetch('/api/recipes').then((r) => (r.ok ? r.json() : Promise.reject())),
+      ]);
+      setIngredients(Array.isArray(ings) ? ings : []);
+      setRecipes(Array.isArray(recs) ? recs : []);
+    } catch {
+      setIngredients([]);
+      setRecipes([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    Promise.all([
-      fetch('/api/ingredients').then((r) => r.json()),
-      fetch('/api/recipes').then((r) => r.json()),
-    ])
-      .then(([ings, recs]) => {
-        setIngredients(Array.isArray(ings) ? ings : []);
-        setRecipes(Array.isArray(recs) ? recs : []);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const matched = useMemo(
@@ -69,10 +80,7 @@ export default function KitchenPage() {
     return [...map.entries()];
   }, [ingredients]);
 
-  const refresh = () => {
-    fetch('/api/ingredients').then((r) => r.json()).then((d) => setIngredients(Array.isArray(d) ? d : []));
-    fetch('/api/recipes').then((r) => r.json()).then((d) => setRecipes(Array.isArray(d) ? d : []));
-  };
+  const refresh = () => { load(); };
 
   return (
     <div className={styles.page}>
@@ -125,7 +133,7 @@ export default function KitchenPage() {
               </section>
 
               <section className={styles.section}>
-                <h2 className={styles.sectionTitle}>匹配的菜谱（{matched.length}）</h2>
+                <h2 className={styles.sectionTitle}>匹配的菜谱（{selected.length === 0 ? 0 : matched.length}）</h2>
                 {selected.length === 0 ? (
                   <p className={styles.hint}>先在上方勾选你手头的食材</p>
                 ) : matched.length === 0 ? (
@@ -136,7 +144,7 @@ export default function KitchenPage() {
                       <div key={r.id} className={styles.recipe}>
                         {r.image && <img src={r.image} alt={r.name} className={styles.recipeImg} />}
                         <h3 className={styles.recipeName}>{r.name}</h3>
-                        {r.tags.length > 0 && (
+                        {Array.isArray(r.tags) && r.tags.length > 0 && (
                           <div className={styles.tagRow}>
                             {r.tags.map((t) => <span key={t} className={styles.tag}>{t}</span>)}
                           </div>

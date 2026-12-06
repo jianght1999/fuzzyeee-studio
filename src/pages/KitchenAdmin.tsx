@@ -25,29 +25,36 @@ export default function KitchenAdmin({ ingredients, recipes, onRefresh }: Props)
 
   const authBody = (extra: Record<string, unknown>) => ({ token: token || '', ...extra });
 
+  const request = async (url: string, method: 'POST' | 'DELETE', body: Record<string, unknown>) => {
+    const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    return res.ok;
+  };
+
   const addIngredient = async () => {
     if (!ingName.trim()) return;
-    await fetch('/api/ingredients', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(authBody({ name: ingName.trim(), category: ingCategory.trim(), image: ingImage.trim() })) });
+    const ok = await request('/api/ingredients', 'POST', authBody({ name: ingName.trim(), category: ingCategory.trim(), image: ingImage.trim() }));
+    if (!ok) return;
     setIngName(''); setIngCategory(''); setIngImage('');
     onRefresh();
   };
 
   const deleteIngredient = async (id: number) => {
-    await fetch(`/api/ingredients/${id}`, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: token || '' }) });
-    onRefresh();
+    const ok = await request(`/api/ingredients/${id}`, 'DELETE', { token: token || '' });
+    if (ok) onRefresh();
   };
 
   const addRecipe = async () => {
     if (!recName.trim()) return;
     const tags = recTags.split(/[,，]/).map((s) => s.trim()).filter(Boolean);
-    await fetch('/api/recipes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(authBody({ name: recName.trim(), steps: recSteps, image: recImage.trim(), tags, ingredientIds: recIngredientIds })) });
+    const ok = await request('/api/recipes', 'POST', authBody({ name: recName.trim(), steps: recSteps, image: recImage.trim(), tags, ingredientIds: recIngredientIds }));
+    if (!ok) return;
     setRecName(''); setRecSteps(''); setRecImage(''); setRecTags(''); setRecIngredientIds([]);
     onRefresh();
   };
 
   const deleteRecipe = async (id: number) => {
-    await fetch(`/api/recipes/${id}`, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: token || '' }) });
-    onRefresh();
+    const ok = await request(`/api/recipes/${id}`, 'DELETE', { token: token || '' });
+    if (ok) onRefresh();
   };
 
   const toggleRecipeIngredient = (id: number) => {
