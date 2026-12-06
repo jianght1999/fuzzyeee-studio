@@ -7,7 +7,7 @@ import LoginModal from '../LoginModal/LoginModal';
 import RecentDropdown from '../RecentDropdown/RecentDropdown';
 import styles from './PixelNavbar.module.css';
 
-export default function PixelNavbar({ showRain = true }: { showRain?: boolean }) {
+export default function PixelNavbar({ showRain = true, showBack = false }: { showRain?: boolean; showBack?: boolean }) {
   const { theme, toggle } = useTheme();
   const { raining, toggle: toggleRain } = useRain();
   const { isLoggedIn, logout } = useAuth();
@@ -17,6 +17,9 @@ export default function PixelNavbar({ showRain = true }: { showRain?: boolean })
   return (
     <nav className={styles.navbar}>
       <div className={styles.left}>
+        {showBack && (
+          <Link to="/" className="pixel-button">返回主页</Link>
+        )}
         <Link to="/notes/writing?page=建站文档" className="pixel-button">建站文档</Link>
         <div className={styles.gameContainer}>
           <button className="pixel-button" onClick={() => setShowGameNotice(!showGameNotice)}>新游戏</button>

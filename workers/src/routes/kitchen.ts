@@ -62,7 +62,7 @@ kitchen.post('/recipes', async (c) => {
   const db = new DB(c.env);
   await ensureTokensLoaded(db);
   const { token, name, steps, image, tags, ingredientIds } = await c.req.json<{ token: string; name: string; steps: string; image?: string; tags?: string[]; ingredientIds?: number[] }>();
-  if (!name || !name.trim() || !steps) return c.json({ error: 'name and steps required' }, 400);
+  if (!name || !name.trim()) return c.json({ error: 'name required' }, 400);
   if (!validateToken(token)) return c.json({ error: 'not authenticated' }, 403);
   const id = await db.upsertRecipe({ name, steps, image: image || '', tags: JSON.stringify(tags || []), ingredientIds: ingredientIds || [] });
   return c.json({ success: true, id });
@@ -74,7 +74,7 @@ kitchen.put('/recipes/:id', async (c) => {
   const id = Number(c.req.param('id'));
   if (!Number.isInteger(id) || id <= 0) return c.json({ error: 'invalid id' }, 400);
   const { token, name, steps, image, tags, ingredientIds } = await c.req.json<{ token: string; name: string; steps: string; image?: string; tags?: string[]; ingredientIds?: number[] }>();
-  if (!name || !name.trim() || !steps) return c.json({ error: 'name and steps required' }, 400);
+  if (!name || !name.trim()) return c.json({ error: 'name required' }, 400);
   if (!validateToken(token)) return c.json({ error: 'not authenticated' }, 403);
   await db.upsertRecipe({ id, name, steps, image: image || '', tags: JSON.stringify(tags || []), ingredientIds: ingredientIds || [] });
   return c.json({ success: true });

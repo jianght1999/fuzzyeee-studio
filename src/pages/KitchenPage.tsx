@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import PixelNavbar from '../components/PixelNavbar/PixelNavbar';
 import KitchenAdmin from './KitchenAdmin';
@@ -84,10 +83,8 @@ export default function KitchenPage() {
 
   return (
     <div className={styles.page}>
-      <PixelNavbar showRain={false} />
+      <PixelNavbar showRain={false} showBack />
       <div className={styles.topBar}>
-        <Link to="/" className={styles.backLink} title="返回主页">◀</Link>
-        <h1 className={styles.heading}>kitchen</h1>
         {isLoggedIn && (
           <button className="pixel-button" onClick={() => setMode(mode === 'browse' ? 'admin' : 'browse')}>
             {mode === 'browse' ? '管理' : '浏览'}
