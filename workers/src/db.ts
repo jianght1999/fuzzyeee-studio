@@ -76,6 +76,28 @@ export class DB {
     return rows as unknown as T[];
   }
 
+  /** 执行 INSERT 并返回自增 id（TiDB HTTP API 在 INSERT 响应里直接返回 lastInsertID） */
+  async insert(sql: string, params?: unknown[]): Promise<number> {
+    const query = format(sql, params);
+    const url = `https://http-${this.host}/v1beta/sql`;
+    const auth = btoa(`${this.username}:${this.password}`);
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Basic ${auth}`,
+        'TiDB-Database': this.database,
+      },
+      body: JSON.stringify({ query }),
+    });
+    if (!res.ok) {
+      const err = await res.text();
+      throw new Error(`TiDB ${res.status}: ${err}`);
+    }
+    const data = await res.json() as { lastInsertID?: number; sLastInsertID?: string };
+    return Number(data.lastInsertID ?? data.sLastInsertID ?? 0);
+  }
+
   async query<T>(sql: string, params?: unknown[]): Promise<T[]> {
     return this.execute<T>(sql, params);
   }
@@ -147,9 +169,7 @@ export class DB {
       await this.query('UPDATE ingredients SET name = ?, category = ?, image = ? WHERE id = ?', [i.name, i.category, i.image, i.id]);
       return i.id;
     }
-    await this.query('INSERT INTO ingredients (name, category, image) VALUES (?, ?, ?)', [i.name, i.category, i.image]);
-    const rows = await this.query<{ id: number }>('SELECT LAST_INSERT_ID() AS id');
-    return rows[0]?.id ?? 0;
+    return this.insert('INSERT INTO ingredients (name, category, image) VALUES (?, ?, ?)', [i.name, i.category, i.image]);
   }
 
   async deleteIngredient(id: number): Promise<void> {
@@ -171,9 +191,7 @@ export class DB {
     if (recipeId) {
       await this.query('UPDATE recipes SET name = ?, steps = ?, image = ?, tags = ? WHERE id = ?', [r.name, r.steps, r.image, r.tags, recipeId]);
     } else {
-      await this.query('INSERT INTO recipes (name, steps, image, tags) VALUES (?, ?, ?, ?)', [r.name, r.steps, r.image, r.tags]);
-      const rows = await this.query<{ id: number }>('SELECT LAST_INSERT_ID() AS id');
-      recipeId = rows[0]?.id ?? 0;
+      recipeId = await this.insert('INSERT INTO recipes (name, steps, image, tags) VALUES (?, ?, ?, ?)', [r.name, r.steps, r.image, r.tags]);
     }
     await this.query('DELETE FROM recipe_ingredients WHERE recipe_id = ?', [recipeId]);
     for (const iid of r.ingredientIds) {
