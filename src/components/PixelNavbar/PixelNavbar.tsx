@@ -7,7 +7,7 @@ import LoginModal from '../LoginModal/LoginModal';
 import RecentDropdown from '../RecentDropdown/RecentDropdown';
 import styles from './PixelNavbar.module.css';
 
-export default function PixelNavbar() {
+export default function PixelNavbar({ showRain = true }: { showRain?: boolean }) {
   const { theme, toggle } = useTheme();
   const { raining, toggle: toggleRain } = useRain();
   const { isLoggedIn, logout } = useAuth();
@@ -37,13 +37,15 @@ export default function PixelNavbar() {
         <button className="pixel-button" onClick={toggle} title="toggle theme">
           {theme === 'dark' ? '☀' : '☾'}
         </button>
-        <button
-          className={raining ? 'pixel-button pixel-button--active' : 'pixel-button'}
-          onClick={toggleRain}
-          title="toggle rain"
-        >
-          💧
-        </button>
+        {showRain && (
+          <button
+            className={raining ? 'pixel-button pixel-button--active' : 'pixel-button'}
+            onClick={toggleRain}
+            title="toggle rain"
+          >
+            💧
+          </button>
+        )}
         <RecentDropdown />
         {isLoggedIn ? (
           <button className="pixel-button" onClick={logout}>

@@ -1,10 +1,156 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
 import PixelNavbar from '../components/PixelNavbar/PixelNavbar';
+import KitchenAdmin from './KitchenAdmin';
 import styles from './KitchenPage.module.css';
 
+interface Ingredient {
+  id: number;
+  name: string;
+  category: string;
+  image: string;
+}
+
+interface Recipe {
+  id: number;
+  name: string;
+  steps: string;
+  image: string;
+  tags: string[];
+  ingredientIds: number[];
+}
+
+// 匹配：用户选中食材 S，菜谱需求食材 R，S ⊆ R 才匹配（菜谱可有额外食材）
+function matchRecipes(selectedIds: number[], recipes: Recipe[]): Recipe[] {
+  return recipes.filter((r) => selectedIds.every((id) => r.ingredientIds.includes(id)));
+}
+
 export default function KitchenPage() {
+  const { isLoggedIn } = useAuth();
+  const [ingredients, setIngredients] = useState<Ingredient[]>([]);
+  const [recipes, setRecipes] = useState<Recipe[]>([]);
+  const [selected, setSelected] = useState<number[]>([]);
+  const [mode, setMode] = useState<'browse' | 'admin'>('browse');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    Promise.all([
+      fetch('/api/ingredients').then((r) => r.json()),
+      fetch('/api/recipes').then((r) => r.json()),
+    ])
+      .then(([ings, recs]) => {
+        setIngredients(Array.isArray(ings) ? ings : []);
+        setRecipes(Array.isArray(recs) ? recs : []);
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
+  }, []);
+
+  const matched = useMemo(
+    () => matchRecipes(selected, recipes),
+    [selected, recipes]
+  );
+
+  const toggleSelect = (id: number) => {
+    setSelected((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  // 按分类分组食材
+  const grouped = useMemo(() => {
+    const map = new Map<string, Ingredient[]>();
+    for (const ing of ingredients) {
+      const cat = ing.category || '未分类';
+      if (!map.has(cat)) map.set(cat, []);
+      map.get(cat)!.push(ing);
+    }
+    return [...map.entries()];
+  }, [ingredients]);
+
+  const refresh = () => {
+    fetch('/api/ingredients').then((r) => r.json()).then((d) => setIngredients(Array.isArray(d) ? d : []));
+    fetch('/api/recipes').then((r) => r.json()).then((d) => setRecipes(Array.isArray(d) ? d : []));
+  };
+
   return (
     <div className={styles.page}>
-      <PixelNavbar />
+      <PixelNavbar showRain={false} />
+      <div className={styles.topBar}>
+        <Link to="/" className={styles.backLink} title="返回主页">◀</Link>
+        <h1 className={styles.heading}>kitchen</h1>
+        {isLoggedIn && (
+          <button className="pixel-button" onClick={() => setMode(mode === 'browse' ? 'admin' : 'browse')}>
+            {mode === 'browse' ? '管理' : '浏览'}
+          </button>
+        )}
+      </div>
+
+      {mode === 'admin' ? (
+        <KitchenAdmin
+          ingredients={ingredients}
+          recipes={recipes}
+          onRefresh={refresh}
+        />
+      ) : (
+        <main className={styles.main}>
+          {loading ? (
+            <p className={styles.hint}>加载中...</p>
+          ) : (
+            <>
+              <section className={styles.section}>
+                <h2 className={styles.sectionTitle}>食材</h2>
+                {grouped.map(([cat, list]) => (
+                  <div key={cat} className={styles.group}>
+                    <div className={styles.groupLabel}>{cat}</div>
+                    <div className={styles.ingredientGrid}>
+                      {list.map((ing) => (
+                        <button
+                          key={ing.id}
+                          className={selected.includes(ing.id) ? `${styles.ingredient} ${styles.selected}` : styles.ingredient}
+                          onClick={() => toggleSelect(ing.id)}
+                        >
+                          {ing.image ? (
+                            <img src={ing.image} alt={ing.name} className={styles.ingImg} />
+                          ) : (
+                            <span className={styles.ingPlaceholder}>🍴</span>
+                          )}
+                          <span className={styles.ingName}>{ing.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </section>
+
+              <section className={styles.section}>
+                <h2 className={styles.sectionTitle}>匹配的菜谱（{matched.length}）</h2>
+                {selected.length === 0 ? (
+                  <p className={styles.hint}>先在上方勾选你手头的食材</p>
+                ) : matched.length === 0 ? (
+                  <p className={styles.hint}>没有完全包含这些食材的菜谱</p>
+                ) : (
+                  <div className={styles.recipeGrid}>
+                    {matched.map((r) => (
+                      <div key={r.id} className={styles.recipe}>
+                        {r.image && <img src={r.image} alt={r.name} className={styles.recipeImg} />}
+                        <h3 className={styles.recipeName}>{r.name}</h3>
+                        {r.tags.length > 0 && (
+                          <div className={styles.tagRow}>
+                            {r.tags.map((t) => <span key={t} className={styles.tag}>{t}</span>)}
+                          </div>
+                        )}
+                        <p className={styles.recipeSteps}>{r.steps}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </>
+          )}
+        </main>
+      )}
     </div>
   );
 }
