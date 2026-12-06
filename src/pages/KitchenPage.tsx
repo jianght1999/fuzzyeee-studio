@@ -35,6 +35,7 @@ export default function KitchenPage() {
   const [selected, setSelected] = useState<number[]>([]);
   const [mode, setMode] = useState<'browse' | 'admin'>('browse');
   const [loading, setLoading] = useState(true);
+  const [activeCategory, setActiveCategory] = useState<string | null>(null);
 
   const load = async () => {
     try {
@@ -68,16 +69,29 @@ export default function KitchenPage() {
     );
   };
 
+  // 去重的分类标签列表
+  const categories = useMemo(() => {
+    const set = new Set<string>();
+    for (const ing of ingredients) set.add(ing.category || '未分类');
+    return [...set];
+  }, [ingredients]);
+
+  // 按选中分类筛选食材
+  const filteredIngredients = useMemo(() => {
+    if (!activeCategory) return ingredients;
+    return ingredients.filter((ing) => (ing.category || '未分类') === activeCategory);
+  }, [ingredients, activeCategory]);
+
   // 按分类分组食材
   const grouped = useMemo(() => {
     const map = new Map<string, Ingredient[]>();
-    for (const ing of ingredients) {
+    for (const ing of filteredIngredients) {
       const cat = ing.category || '未分类';
       if (!map.has(cat)) map.set(cat, []);
       map.get(cat)!.push(ing);
     }
     return [...map.entries()];
-  }, [ingredients]);
+  }, [filteredIngredients]);
 
   const refresh = () => { load(); };
 
@@ -105,6 +119,23 @@ export default function KitchenPage() {
           <>
             <section className={styles.section}>
               <h2 className={styles.sectionTitle}>食材</h2>
+              <div className={styles.categoryTabs}>
+                <button
+                  className={activeCategory === null ? `${styles.catTab} ${styles.catTabActive}` : styles.catTab}
+                  onClick={() => setActiveCategory(null)}
+                >
+                  全部
+                </button>
+                {categories.map((cat) => (
+                  <button
+                    key={cat}
+                    className={activeCategory === cat ? `${styles.catTab} ${styles.catTabActive}` : styles.catTab}
+                    onClick={() => setActiveCategory(cat)}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
               {grouped.map(([cat, list]) => (
                 <div key={cat} className={styles.group}>
                   <div className={styles.groupLabel}>{cat}</div>

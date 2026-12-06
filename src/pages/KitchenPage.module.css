@@ -42,6 +42,29 @@
   margin-bottom: 16px;
 }
 
+.categoryTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.catTab {
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  padding: 4px 10px;
+  border: 3px solid var(--color-border);
+  background: var(--color-card-bg);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.catTabActive {
+  border-color: var(--color-highlight);
+  background: var(--color-highlight);
+  color: #000;
+}
+
 .section {
   margin-bottom: 32px;
 }
@@ -66,16 +89,16 @@
 
 .ingredientGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+  gap: 8px;
 }
 
 .ingredient {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 12px 8px;
+  gap: 6px;
+  padding: 8px 4px;
   border: 3px solid var(--color-border);
   background: var(--color-card-bg);
   cursor: pointer;
@@ -89,15 +112,15 @@
 }
 
 .ingImg {
-  width: 48px;
-  height: 48px;
+  width: 36px;
+  height: 36px;
   object-fit: cover;
   image-rendering: pixelated;
 }
 
 .ingPlaceholder {
-  font-size: 32px;
-  line-height: 48px;
+  font-size: 24px;
+  line-height: 36px;
 }
 
 .ingName {

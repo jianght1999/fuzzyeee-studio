@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 
 interface Ingredient { id: number; name: string; category: string; image: string; }
@@ -24,6 +24,19 @@ export default function KitchenAdmin({ ingredients, recipes, onRefresh }: Props)
   const [recTags, setRecTags] = useState('');
   const [recIngredientIds, setRecIngredientIds] = useState<number[]>([]);
   const [editingRecipeId, setEditingRecipeId] = useState<number | null>(null);
+
+  const [ingredientCategoryFilter, setIngredientCategoryFilter] = useState<string | null>(null);
+
+  const ingredientCategories = useMemo(() => {
+    const set = new Set<string>();
+    for (const ing of ingredients) set.add(ing.category || '未分类');
+    return [...set];
+  }, [ingredients]);
+
+  const filteredIngredients = useMemo(() => {
+    if (!ingredientCategoryFilter) return ingredients;
+    return ingredients.filter((ing) => (ing.category || '未分类') === ingredientCategoryFilter);
+  }, [ingredients, ingredientCategoryFilter]);
 
   const authBody = (extra: Record<string, unknown>) => ({ token: token || '', ...extra });
 
@@ -76,6 +89,7 @@ export default function KitchenAdmin({ ingredients, recipes, onRefresh }: Props)
 
   const saveRecipe = async () => {
     if (!recName.trim()) return;
+    if (recIngredientIds.length === 0) return;
     const tags = recTags.split(/[,，]/).map((s) => s.trim()).filter(Boolean);
     const body = authBody({ name: recName.trim(), steps: recSteps, image: recImage.trim(), tags, ingredientIds: recIngredientIds });
     const ok = editingRecipeId
@@ -134,9 +148,26 @@ export default function KitchenAdmin({ ingredients, recipes, onRefresh }: Props)
         </div>
         <textarea placeholder="做法" value={recSteps} onChange={(e) => setRecSteps(e.target.value)} rows={4} style={{ width: '100%', marginBottom: 12, fontFamily: 'var(--font-pixel)', fontSize: 11 }} />
         <div style={{ marginBottom: 12 }}>
-          <div style={{ fontSize: 12, color: 'var(--color-text-dim)', marginBottom: 6 }}>需求食材（勾选）</div>
+          <div style={{ fontSize: 12, color: 'var(--color-text-dim)', marginBottom: 6 }}>需求食材（勾选，至少一个）</div>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+            <button
+              className={ingredientCategoryFilter === null ? 'pixel-button pixel-button--active' : 'pixel-button'}
+              onClick={() => setIngredientCategoryFilter(null)}
+            >
+              全部
+            </button>
+            {ingredientCategories.map((cat) => (
+              <button
+                key={cat}
+                className={ingredientCategoryFilter === cat ? 'pixel-button pixel-button--active' : 'pixel-button'}
+                onClick={() => setIngredientCategoryFilter(cat)}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {ingredients.map((ing) => (
+            {filteredIngredients.map((ing) => (
               <label key={ing.id} style={{ fontSize: 11, display: 'inline-flex', gap: 4, alignItems: 'center', cursor: 'pointer' }}>
                 <input type="checkbox" checked={recIngredientIds.includes(ing.id)} onChange={() => toggleRecipeIngredient(ing.id)} />
                 {ing.name}
