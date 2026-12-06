@@ -1,4 +1,4 @@
-import type { Env, NoteRow, SettingRow, RecentRow } from './types';
+import type { Env, NoteRow, SettingRow, RecentRow, IngredientRow, RecipeRow, RecipeIngredientRow } from './types';
 
 // TiDB Serverless HTTP API 端点格式：https://http-{host}/v1beta/sql
 // 这是 @tidbcloud/serverless 包底层的实际 API，我们直接调
@@ -135,5 +135,55 @@ export class DB {
 
   async deleteRecent(path: string): Promise<void> {
     await this.query('DELETE FROM recent_files WHERE path = ?', [path]);
+  }
+
+  // ===== kitchen：食材 =====
+  async getIngredients(): Promise<IngredientRow[]> {
+    return this.query<IngredientRow>('SELECT id, name, category, image FROM ingredients ORDER BY category ASC, id ASC');
+  }
+
+  async upsertIngredient(i: { id?: number; name: string; category: string; image: string }): Promise<number> {
+    if (i.id) {
+      await this.query('UPDATE ingredients SET name = ?, category = ?, image = ? WHERE id = ?', [i.name, i.category, i.image, i.id]);
+      return i.id;
+    }
+    await this.query('INSERT INTO ingredients (name, category, image) VALUES (?, ?, ?)', [i.name, i.category, i.image]);
+    const rows = await this.query<{ id: number }>('SELECT LAST_INSERT_ID() AS id');
+    return rows[0]?.id ?? 0;
+  }
+
+  async deleteIngredient(id: number): Promise<void> {
+    await this.query('DELETE FROM recipe_ingredients WHERE ingredient_id = ?', [id]);
+    await this.query('DELETE FROM ingredients WHERE id = ?', [id]);
+  }
+
+  // ===== kitchen：菜谱 =====
+  async getRecipes(): Promise<RecipeRow[]> {
+    return this.query<RecipeRow>('SELECT id, name, steps, image, tags FROM recipes ORDER BY id ASC');
+  }
+
+  async getRecipeIngredients(): Promise<RecipeIngredientRow[]> {
+    return this.query<RecipeIngredientRow>('SELECT recipe_id, ingredient_id FROM recipe_ingredients');
+  }
+
+  async upsertRecipe(r: { id?: number; name: string; steps: string; image: string; tags: string; ingredientIds: number[] }): Promise<number> {
+    let recipeId = r.id;
+    if (recipeId) {
+      await this.query('UPDATE recipes SET name = ?, steps = ?, image = ?, tags = ? WHERE id = ?', [r.name, r.steps, r.image, r.tags, recipeId]);
+    } else {
+      await this.query('INSERT INTO recipes (name, steps, image, tags) VALUES (?, ?, ?, ?)', [r.name, r.steps, r.image, r.tags]);
+      const rows = await this.query<{ id: number }>('SELECT LAST_INSERT_ID() AS id');
+      recipeId = rows[0]?.id ?? 0;
+    }
+    await this.query('DELETE FROM recipe_ingredients WHERE recipe_id = ?', [recipeId]);
+    for (const iid of r.ingredientIds) {
+      await this.query('INSERT INTO recipe_ingredients (recipe_id, ingredient_id) VALUES (?, ?)', [recipeId, iid]);
+    }
+    return recipeId;
+  }
+
+  async deleteRecipe(id: number): Promise<void> {
+    await this.query('DELETE FROM recipe_ingredients WHERE recipe_id = ?', [id]);
+    await this.query('DELETE FROM recipes WHERE id = ?', [id]);
   }
 }

@@ -23,3 +23,23 @@ export interface RecentRow {
   category: string;
   time: number;
 }
+
+export interface IngredientRow {
+  id: number;
+  name: string;
+  category: string;
+  image: string;
+}
+
+export interface RecipeRow {
+  id: number;
+  name: string;
+  steps: string;
+  image: string;
+  tags: string; // JSON 数组字符串
+}
+
+export interface RecipeIngredientRow {
+  recipe_id: number;
+  ingredient_id: number;
+}
