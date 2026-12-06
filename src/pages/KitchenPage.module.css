@@ -89,7 +89,7 @@
 
 .ingredientGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
   gap: 8px;
 }
 
@@ -112,15 +112,15 @@
 }
 
 .ingImg {
-  width: 36px;
-  height: 36px;
+  width: 28px;
+  height: 28px;
   object-fit: cover;
   image-rendering: pixelated;
 }
 
 .ingPlaceholder {
-  font-size: 24px;
-  line-height: 36px;
+  font-size: 20px;
+  line-height: 28px;
 }
 
 .ingName {
@@ -145,6 +145,7 @@
   border: 3px solid var(--color-border);
   background: var(--color-card-bg);
   box-shadow: 4px 4px 0 #000;
+  cursor: pointer;
 }
 
 .recipeImg {
@@ -183,4 +184,26 @@
   color: var(--color-text);
   line-height: 1.8;
   white-space: pre-wrap;
+}
+
+.recipeModalBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.recipeModal {
+  background: var(--color-card-bg);
+  border: 4px solid #000;
+  box-shadow: 6px 6px 0 #333;
+  padding: 20px 24px;
+  max-width: 480px;
+  width: 100%;
+  max-height: 80vh;
+  overflow-y: auto;
 }

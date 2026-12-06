@@ -36,6 +36,7 @@ export default function KitchenPage() {
   const [mode, setMode] = useState<'browse' | 'admin'>('browse');
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const [viewingRecipe, setViewingRecipe] = useState<Recipe | null>(null);
 
   const load = async () => {
     try {
@@ -76,22 +77,11 @@ export default function KitchenPage() {
     return [...set];
   }, [ingredients]);
 
-  // 按选中分类筛选食材
+  // 未选标签时不呈现任何食材
   const filteredIngredients = useMemo(() => {
-    if (!activeCategory) return ingredients;
+    if (!activeCategory) return [];
     return ingredients.filter((ing) => (ing.category || '未分类') === activeCategory);
   }, [ingredients, activeCategory]);
-
-  // 按分类分组食材
-  const grouped = useMemo(() => {
-    const map = new Map<string, Ingredient[]>();
-    for (const ing of filteredIngredients) {
-      const cat = ing.category || '未分类';
-      if (!map.has(cat)) map.set(cat, []);
-      map.get(cat)!.push(ing);
-    }
-    return [...map.entries()];
-  }, [filteredIngredients]);
 
   const refresh = () => { load(); };
 
@@ -120,43 +110,36 @@ export default function KitchenPage() {
             <section className={styles.section}>
               <h2 className={styles.sectionTitle}>食材</h2>
               <div className={styles.categoryTabs}>
-                <button
-                  className={activeCategory === null ? `${styles.catTab} ${styles.catTabActive}` : styles.catTab}
-                  onClick={() => setActiveCategory(null)}
-                >
-                  全部
-                </button>
                 {categories.map((cat) => (
                   <button
                     key={cat}
                     className={activeCategory === cat ? `${styles.catTab} ${styles.catTabActive}` : styles.catTab}
-                    onClick={() => setActiveCategory(cat)}
+                    onClick={() => setActiveCategory(activeCategory === cat ? null : cat)}
                   >
                     {cat}
                   </button>
                 ))}
               </div>
-              {grouped.map(([cat, list]) => (
-                <div key={cat} className={styles.group}>
-                  <div className={styles.groupLabel}>{cat}</div>
-                  <div className={styles.ingredientGrid}>
-                    {list.map((ing) => (
-                      <button
-                        key={ing.id}
-                        className={selected.includes(ing.id) ? `${styles.ingredient} ${styles.selected}` : styles.ingredient}
-                        onClick={() => toggleSelect(ing.id)}
-                      >
-                        {ing.image ? (
-                          <img src={ing.image} alt={ing.name} className={styles.ingImg} />
-                        ) : (
-                          <span className={styles.ingPlaceholder}>🍴</span>
-                        )}
-                        <span className={styles.ingName}>{ing.name}</span>
-                      </button>
-                    ))}
-                  </div>
+              {activeCategory ? (
+                <div className={styles.ingredientGrid}>
+                  {filteredIngredients.map((ing) => (
+                    <button
+                      key={ing.id}
+                      className={selected.includes(ing.id) ? `${styles.ingredient} ${styles.selected}` : styles.ingredient}
+                      onClick={() => toggleSelect(ing.id)}
+                    >
+                      {ing.image ? (
+                        <img src={ing.image} alt={ing.name} className={styles.ingImg} />
+                      ) : (
+                        <span className={styles.ingPlaceholder}>🍴</span>
+                      )}
+                      <span className={styles.ingName}>{ing.name}</span>
+                    </button>
+                  ))}
                 </div>
-              ))}
+              ) : (
+                <p className={styles.hint}>点选标签查看食材</p>
+              )}
             </section>
 
             <section className={styles.section}>
@@ -168,7 +151,7 @@ export default function KitchenPage() {
               ) : (
                 <div className={styles.recipeGrid}>
                   {matched.map((r) => (
-                    <div key={r.id} className={styles.recipe}>
+                    <div key={r.id} className={styles.recipe} onClick={() => setViewingRecipe(r)}>
                       {r.image && <img src={r.image} alt={r.name} className={styles.recipeImg} />}
                       <h3 className={styles.recipeName}>{r.name}</h3>
                       {Array.isArray(r.tags) && r.tags.length > 0 && (
@@ -176,7 +159,6 @@ export default function KitchenPage() {
                           {r.tags.map((t) => <span key={t} className={styles.tag}>{t}</span>)}
                         </div>
                       )}
-                      <p className={styles.recipeSteps}>{r.steps}</p>
                     </div>
                   ))}
                 </div>
@@ -185,6 +167,21 @@ export default function KitchenPage() {
           </>
         )}
       </main>
+
+      {viewingRecipe && (
+        <div className={styles.recipeModalBackdrop} onClick={() => setViewingRecipe(null)}>
+          <div className={styles.recipeModal} onClick={(e) => e.stopPropagation()}>
+            <h3 className={styles.recipeName}>{viewingRecipe.name}</h3>
+            {Array.isArray(viewingRecipe.tags) && viewingRecipe.tags.length > 0 && (
+              <div className={styles.tagRow}>
+                {viewingRecipe.tags.map((t) => <span key={t} className={styles.tag}>{t}</span>)}
+              </div>
+            )}
+            <p className={styles.recipeSteps}>{viewingRecipe.steps || '（暂无做法）'}</p>
+            <button className="pixel-button" onClick={() => setViewingRecipe(null)}>关闭</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
