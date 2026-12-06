@@ -16,25 +16,42 @@ export default function KitchenAdmin({ ingredients, recipes, onRefresh }: Props)
   const [ingName, setIngName] = useState('');
   const [ingCategory, setIngCategory] = useState('');
   const [ingImage, setIngImage] = useState('');
+  const [editingIngredientId, setEditingIngredientId] = useState<number | null>(null);
 
   const [recName, setRecName] = useState('');
   const [recSteps, setRecSteps] = useState('');
   const [recImage, setRecImage] = useState('');
   const [recTags, setRecTags] = useState('');
   const [recIngredientIds, setRecIngredientIds] = useState<number[]>([]);
+  const [editingRecipeId, setEditingRecipeId] = useState<number | null>(null);
 
   const authBody = (extra: Record<string, unknown>) => ({ token: token || '', ...extra });
 
-  const request = async (url: string, method: 'POST' | 'DELETE', body: Record<string, unknown>) => {
+  const request = async (url: string, method: 'POST' | 'PUT' | 'DELETE', body: Record<string, unknown>) => {
     const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     return res.ok;
   };
 
-  const addIngredient = async () => {
+  // ===== 食材 =====
+  const resetIngredientForm = () => {
+    setIngName(''); setIngCategory(''); setIngImage(''); setEditingIngredientId(null);
+  };
+
+  const startEditIngredient = (ing: Ingredient) => {
+    setEditingIngredientId(ing.id);
+    setIngName(ing.name);
+    setIngCategory(ing.category);
+    setIngImage(ing.image);
+  };
+
+  const saveIngredient = async () => {
     if (!ingName.trim()) return;
-    const ok = await request('/api/ingredients', 'POST', authBody({ name: ingName.trim(), category: ingCategory.trim(), image: ingImage.trim() }));
+    const body = authBody({ name: ingName.trim(), category: ingCategory.trim(), image: ingImage.trim() });
+    const ok = editingIngredientId
+      ? await request(`/api/ingredients/${editingIngredientId}`, 'PUT', body)
+      : await request('/api/ingredients', 'POST', body);
     if (!ok) return;
-    setIngName(''); setIngCategory(''); setIngImage('');
+    resetIngredientForm();
     onRefresh();
   };
 
@@ -43,12 +60,29 @@ export default function KitchenAdmin({ ingredients, recipes, onRefresh }: Props)
     if (ok) onRefresh();
   };
 
-  const addRecipe = async () => {
+  // ===== 菜谱 =====
+  const resetRecipeForm = () => {
+    setRecName(''); setRecSteps(''); setRecImage(''); setRecTags(''); setRecIngredientIds([]); setEditingRecipeId(null);
+  };
+
+  const startEditRecipe = (r: Recipe) => {
+    setEditingRecipeId(r.id);
+    setRecName(r.name);
+    setRecSteps(r.steps);
+    setRecImage(r.image);
+    setRecTags(Array.isArray(r.tags) ? r.tags.join(',') : '');
+    setRecIngredientIds(Array.isArray(r.ingredientIds) ? r.ingredientIds : []);
+  };
+
+  const saveRecipe = async () => {
     if (!recName.trim()) return;
     const tags = recTags.split(/[,，]/).map((s) => s.trim()).filter(Boolean);
-    const ok = await request('/api/recipes', 'POST', authBody({ name: recName.trim(), steps: recSteps, image: recImage.trim(), tags, ingredientIds: recIngredientIds }));
+    const body = authBody({ name: recName.trim(), steps: recSteps, image: recImage.trim(), tags, ingredientIds: recIngredientIds });
+    const ok = editingRecipeId
+      ? await request(`/api/recipes/${editingRecipeId}`, 'PUT', body)
+      : await request('/api/recipes', 'POST', body);
     if (!ok) return;
-    setRecName(''); setRecSteps(''); setRecImage(''); setRecTags(''); setRecIngredientIds([]);
+    resetRecipeForm();
     onRefresh();
   };
 
@@ -62,27 +96,37 @@ export default function KitchenAdmin({ ingredients, recipes, onRefresh }: Props)
   };
 
   return (
-    <div style={{ padding: 24, maxWidth: 1000, margin: '0 auto', width: '100%', fontFamily: 'var(--font-pixel)' }}>
+    <div style={{ fontFamily: 'var(--font-pixel)' }}>
       <section style={{ marginBottom: 32 }}>
-        <h2 style={{ fontSize: 16, color: 'var(--color-highlight)', marginBottom: 12 }}>添加食材</h2>
+        <h2 style={{ fontSize: 16, color: 'var(--color-highlight)', marginBottom: 12 }}>
+          {editingIngredientId ? '编辑食材' : '添加食材'}
+        </h2>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
           <input placeholder="名字" value={ingName} onChange={(e) => setIngName(e.target.value)} />
           <input placeholder="分类" value={ingCategory} onChange={(e) => setIngCategory(e.target.value)} />
           <input placeholder="图片 url" value={ingImage} onChange={(e) => setIngImage(e.target.value)} />
-          <button className="pixel-button" onClick={addIngredient}>添加食材</button>
+          <button className="pixel-button" onClick={saveIngredient}>
+            {editingIngredientId ? '保存修改' : '添加食材'}
+          </button>
+          {editingIngredientId && (
+            <button className="pixel-button" onClick={resetIngredientForm}>取消</button>
+          )}
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {ingredients.map((ing) => (
             <span key={ing.id} style={{ border: '2px solid var(--color-border)', padding: '4px 8px', display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: 11 }}>
               {ing.name}
-              <button onClick={() => deleteIngredient(ing.id)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-text-dim)' }}>✕</button>
+              <button onClick={() => startEditIngredient(ing)} title="编辑" style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-text-dim)' }}>✎</button>
+              <button onClick={() => deleteIngredient(ing.id)} title="删除" style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-text-dim)' }}>✕</button>
             </span>
           ))}
         </div>
       </section>
 
       <section>
-        <h2 style={{ fontSize: 16, color: 'var(--color-highlight)', marginBottom: 12 }}>添加菜谱</h2>
+        <h2 style={{ fontSize: 16, color: 'var(--color-highlight)', marginBottom: 12 }}>
+          {editingRecipeId ? '编辑菜谱' : '添加菜谱'}
+        </h2>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
           <input placeholder="菜谱名" value={recName} onChange={(e) => setRecName(e.target.value)} />
           <input placeholder="图片 url" value={recImage} onChange={(e) => setRecImage(e.target.value)} />
@@ -100,12 +144,18 @@ export default function KitchenAdmin({ ingredients, recipes, onRefresh }: Props)
             ))}
           </div>
         </div>
-        <button className="pixel-button" onClick={addRecipe}>添加菜谱</button>
+        <button className="pixel-button" onClick={saveRecipe}>
+          {editingRecipeId ? '保存修改' : '添加菜谱'}
+        </button>
+        {editingRecipeId && (
+          <button className="pixel-button" style={{ marginLeft: 8 }} onClick={resetRecipeForm}>取消</button>
+        )}
         <div style={{ marginTop: 16, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {recipes.map((r) => (
             <span key={r.id} style={{ border: '2px solid var(--color-border)', padding: '4px 8px', display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: 11 }}>
               {r.name}
-              <button onClick={() => deleteRecipe(r.id)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-text-dim)' }}>✕</button>
+              <button onClick={() => startEditRecipe(r)} title="编辑" style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-text-dim)' }}>✎</button>
+              <button onClick={() => deleteRecipe(r.id)} title="删除" style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-text-dim)' }}>✕</button>
             </span>
           ))}
         </div>

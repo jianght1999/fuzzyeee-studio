@@ -38,6 +38,10 @@
   width: 100%;
 }
 
+.actionBar {
+  margin-bottom: 16px;
+}
+
 .section {
   margin-bottom: 32px;
 }
