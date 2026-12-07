@@ -109,37 +109,58 @@ export default function KitchenPage() {
           <>
             <section className={styles.section}>
               <h2 className={styles.sectionTitle}>食材</h2>
-              <div className={styles.categoryTabs}>
-                {categories.map((cat) => (
-                  <button
-                    key={cat}
-                    className={activeCategory === cat ? `${styles.catTab} ${styles.catTabActive}` : styles.catTab}
-                    onClick={() => setActiveCategory(activeCategory === cat ? null : cat)}
-                  >
-                    {cat}
-                  </button>
-                ))}
-              </div>
-              {activeCategory ? (
-                <div className={styles.ingredientGrid}>
-                  {filteredIngredients.map((ing) => (
-                    <button
-                      key={ing.id}
-                      className={selected.includes(ing.id) ? `${styles.ingredient} ${styles.selected}` : styles.ingredient}
-                      onClick={() => toggleSelect(ing.id)}
-                    >
-                      {ing.image ? (
-                        <img src={ing.image} alt={ing.name} className={styles.ingImg} />
-                      ) : (
-                        <span className={styles.ingPlaceholder}>🍴</span>
-                      )}
-                      <span className={styles.ingName}>{ing.name}</span>
-                    </button>
-                  ))}
+              <div className={styles.ingredientArea}>
+                <div className={styles.ingredientMain}>
+                  <div className={styles.categoryTabs}>
+                    {categories.map((cat) => (
+                      <button
+                        key={cat}
+                        className={activeCategory === cat ? `${styles.catTab} ${styles.catTabActive}` : styles.catTab}
+                        onClick={() => setActiveCategory(activeCategory === cat ? null : cat)}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+                  {activeCategory ? (
+                    <div className={styles.ingredientGrid}>
+                      {filteredIngredients.map((ing) => (
+                        <button
+                          key={ing.id}
+                          className={selected.includes(ing.id) ? `${styles.ingredient} ${styles.selected}` : styles.ingredient}
+                          onClick={() => toggleSelect(ing.id)}
+                        >
+                          {ing.image ? (
+                            <img src={ing.image} alt={ing.name} className={styles.ingImg} />
+                          ) : (
+                            <span className={styles.ingPlaceholder}>🍴</span>
+                          )}
+                          <span className={styles.ingName}>{ing.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className={styles.hint}>点选标签查看食材</p>
+                  )}
                 </div>
-              ) : (
-                <p className={styles.hint}>点选标签查看食材</p>
-              )}
+                <div className={styles.selectedPanel}>
+                  <div className={styles.selectedTitle}>已选食材（{selected.length}）</div>
+                  {selected.length === 0 ? (
+                    <p className={styles.hint}>还没选食材</p>
+                  ) : (
+                    <div className={styles.selectedList}>
+                      {selected.map((id) => {
+                        const ing = ingredients.find((i) => i.id === id);
+                        return ing ? (
+                          <button key={id} className={styles.selectedChip} onClick={() => toggleSelect(id)}>
+                            {ing.name} ✕
+                          </button>
+                        ) : null;
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
             </section>
 
             <section className={styles.section}>

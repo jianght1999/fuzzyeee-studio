@@ -78,3 +78,11 @@
   color: var(--color-text-dim);
   margin-top: 6px;
 }
+
+.gameItem {
+  margin-bottom: 10px;
+}
+
+.gameItem .gameDate {
+  margin-top: 2px;
+}

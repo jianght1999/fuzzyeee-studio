@@ -65,6 +65,48 @@
   color: #000;
 }
 
+.ingredientArea {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.ingredientMain {
+  flex: 1;
+  min-width: 0;
+}
+
+.selectedPanel {
+  width: 200px;
+  flex-shrink: 0;
+  border: 3px solid var(--color-border);
+  background: var(--color-card-bg);
+  padding: 12px;
+}
+
+.selectedTitle {
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  color: var(--color-highlight);
+  margin-bottom: 10px;
+}
+
+.selectedList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.selectedChip {
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  padding: 4px 8px;
+  border: 2px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
 .section {
   margin-bottom: 32px;
 }

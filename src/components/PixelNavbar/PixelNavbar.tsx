@@ -28,9 +28,18 @@ export default function PixelNavbar({ showRain = true, showBack = false }: { sho
               <div className={styles.gameBackdrop} onClick={() => setShowGameNotice(false)} />
               <div className={styles.gameDropdown}>
                 <div className={styles.gameHeader}>新游戏</div>
-                <div className={styles.gameLine}>主页多了两个拱来拱去的小东西</div>
-                <div className={styles.gameLine}>页面变湿润了</div>
-                <div className={styles.gameDate}>2026.11.7</div>
+                <div className={styles.gameItem}>
+                  <div className={styles.gameLine}>主页多了两个拱来拱去的小东西</div>
+                  <div className={styles.gameDate}>2026.11.7</div>
+                </div>
+                <div className={styles.gameItem}>
+                  <div className={styles.gameLine}>页面变湿润了</div>
+                  <div className={styles.gameDate}>2026.11.7</div>
+                </div>
+                <div className={styles.gameItem}>
+                  <div className={styles.gameLine}>夜雀食堂开业了</div>
+                  <div className={styles.gameDate}>2026.12.7</div>
+                </div>
               </div>
             </>
           )}
