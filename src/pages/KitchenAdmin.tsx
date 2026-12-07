@@ -10,6 +10,11 @@ interface Props {
   onRefresh: () => void;
 }
 
+// 按拼音首字母排序
+function byPinyin<T extends { name: string }>(arr: T[]): T[] {
+  return [...arr].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
+}
+
 export default function KitchenAdmin({ ingredients, recipes, onRefresh }: Props) {
   const { token } = useAuth();
 
@@ -25,18 +30,31 @@ export default function KitchenAdmin({ ingredients, recipes, onRefresh }: Props)
   const [recIngredientIds, setRecIngredientIds] = useState<number[]>([]);
   const [editingRecipeId, setEditingRecipeId] = useState<number | null>(null);
 
-  const [ingredientCategoryFilter, setIngredientCategoryFilter] = useState<string | null>(null);
+  // 食材列表的分类筛选（无"全部"，默认不展示）
+  const [ingredientListFilter, setIngredientListFilter] = useState<string | null>(null);
+  // 需求食材勾选的分类筛选（有"全部"）
+  const [recipeIngredientFilter, setRecipeIngredientFilter] = useState<string | null>(null);
+
+  const sortedIngredients = useMemo(() => byPinyin(ingredients), [ingredients]);
+  const sortedRecipes = useMemo(() => byPinyin(recipes), [recipes]);
 
   const ingredientCategories = useMemo(() => {
     const set = new Set<string>();
-    for (const ing of ingredients) set.add(ing.category || '未分类');
+    for (const ing of sortedIngredients) set.add(ing.category || '未分类');
     return [...set];
-  }, [ingredients]);
+  }, [sortedIngredients]);
 
-  const filteredIngredients = useMemo(() => {
-    if (!ingredientCategoryFilter) return ingredients;
-    return ingredients.filter((ing) => (ing.category || '未分类') === ingredientCategoryFilter);
-  }, [ingredients, ingredientCategoryFilter]);
+  // 食材列表：选中分类才展示
+  const listFilteredIngredients = useMemo(() => {
+    if (!ingredientListFilter) return [];
+    return sortedIngredients.filter((ing) => (ing.category || '未分类') === ingredientListFilter);
+  }, [sortedIngredients, ingredientListFilter]);
+
+  // 需求食材勾选：null = 全部
+  const recipeFilteredIngredients = useMemo(() => {
+    if (!recipeIngredientFilter) return sortedIngredients;
+    return sortedIngredients.filter((ing) => (ing.category || '未分类') === recipeIngredientFilter);
+  }, [sortedIngredients, recipeIngredientFilter]);
 
   const authBody = (extra: Record<string, unknown>) => ({ token: token || '', ...extra });
 
@@ -109,6 +127,8 @@ export default function KitchenAdmin({ ingredients, recipes, onRefresh }: Props)
     setRecIngredientIds((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
   };
 
+  const chipBtn: React.CSSProperties = { border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-text-dim)' };
+
   return (
     <div style={{ fontFamily: 'var(--font-pixel)' }}>
       <section style={{ marginBottom: 32 }}>
@@ -126,12 +146,23 @@ export default function KitchenAdmin({ ingredients, recipes, onRefresh }: Props)
             <button className="pixel-button" onClick={resetIngredientForm}>取消</button>
           )}
         </div>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+          {ingredientCategories.map((cat) => (
+            <button
+              key={cat}
+              className={ingredientListFilter === cat ? 'pixel-button pixel-button--active' : 'pixel-button'}
+              onClick={() => setIngredientListFilter(ingredientListFilter === cat ? null : cat)}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          {ingredients.map((ing) => (
+          {listFilteredIngredients.map((ing) => (
             <span key={ing.id} style={{ border: '2px solid var(--color-border)', padding: '4px 8px', display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: 11 }}>
               {ing.name}
-              <button onClick={() => startEditIngredient(ing)} title="编辑" style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-text-dim)' }}>✎</button>
-              <button onClick={() => deleteIngredient(ing.id)} title="删除" style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-text-dim)' }}>✕</button>
+              <button onClick={() => startEditIngredient(ing)} title="编辑" style={chipBtn}>✎</button>
+              <button onClick={() => deleteIngredient(ing.id)} title="删除" style={chipBtn}>✕</button>
             </span>
           ))}
         </div>
@@ -151,23 +182,23 @@ export default function KitchenAdmin({ ingredients, recipes, onRefresh }: Props)
           <div style={{ fontSize: 12, color: 'var(--color-text-dim)', marginBottom: 6 }}>需求食材（勾选，至少一个）</div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
             <button
-              className={ingredientCategoryFilter === null ? 'pixel-button pixel-button--active' : 'pixel-button'}
-              onClick={() => setIngredientCategoryFilter(null)}
+              className={recipeIngredientFilter === null ? 'pixel-button pixel-button--active' : 'pixel-button'}
+              onClick={() => setRecipeIngredientFilter(null)}
             >
               全部
             </button>
             {ingredientCategories.map((cat) => (
               <button
                 key={cat}
-                className={ingredientCategoryFilter === cat ? 'pixel-button pixel-button--active' : 'pixel-button'}
-                onClick={() => setIngredientCategoryFilter(cat)}
+                className={recipeIngredientFilter === cat ? 'pixel-button pixel-button--active' : 'pixel-button'}
+                onClick={() => setRecipeIngredientFilter(cat)}
               >
                 {cat}
               </button>
             ))}
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {filteredIngredients.map((ing) => (
+            {recipeFilteredIngredients.map((ing) => (
               <label key={ing.id} style={{ fontSize: 11, display: 'inline-flex', gap: 4, alignItems: 'center', cursor: 'pointer' }}>
                 <input type="checkbox" checked={recIngredientIds.includes(ing.id)} onChange={() => toggleRecipeIngredient(ing.id)} />
                 {ing.name}
@@ -182,11 +213,11 @@ export default function KitchenAdmin({ ingredients, recipes, onRefresh }: Props)
           <button className="pixel-button" style={{ marginLeft: 8 }} onClick={resetRecipeForm}>取消</button>
         )}
         <div style={{ marginTop: 16, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          {recipes.map((r) => (
+          {sortedRecipes.map((r) => (
             <span key={r.id} style={{ border: '2px solid var(--color-border)', padding: '4px 8px', display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: 11 }}>
               {r.name}
-              <button onClick={() => startEditRecipe(r)} title="编辑" style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-text-dim)' }}>✎</button>
-              <button onClick={() => deleteRecipe(r.id)} title="删除" style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-text-dim)' }}>✕</button>
+              <button onClick={() => startEditRecipe(r)} title="编辑" style={chipBtn}>✎</button>
+              <button onClick={() => deleteRecipe(r.id)} title="删除" style={chipBtn}>✕</button>
             </span>
           ))}
         </div>
